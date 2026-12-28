@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "avanti",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-ic", "npm run dev"],
+      "port": 3000
+    }
+  ]
+}
