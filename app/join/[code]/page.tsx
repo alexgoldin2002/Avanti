@@ -6,14 +6,13 @@ import AvantiLogo from '../../components/AvantiLogo'
 import SuitcaseLoader from '../../components/SuitcaseLoader'
 import Footer from '../../components/Footer'
 import { BackLink } from '../../components/SubpageShell'
-import PhoneAuthForm from '../../components/PhoneAuthForm'
+import AuthForm from '../../components/AuthForm'
 import DateOfBirthSelect from '../../components/DateOfBirthSelect'
 import { syncUserPhoneToProfile } from '@/lib/auth/sync-user-phone'
 import {
   listAccountCompanions,
   type AccountCompanion,
 } from '@/lib/account-companions'
-import { SIGNUP_PASSWORD_HINT, validateSignupPassword } from '@/lib/auth/password-strength'
 import { PLACEHOLDERS } from '@/lib/form-placeholders'
 
 type JoinStep = 'landing' | 'nickname' | 'travel_party' | 'companion'
@@ -55,11 +54,7 @@ export default function JoinTrip() {
   const [user, setUser] = useState<any>(null)
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signup')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [authLoading, setAuthLoading] = useState(false)
   const [authError, setAuthError] = useState('')
-  const [authChannel, setAuthChannel] = useState<'email' | 'phone'>('email')
   const [linkClosed, setLinkClosed] = useState(false)
   const [linkClosedReason, setLinkClosedReason] = useState('')
   const [accepting, setAccepting] = useState(false)
@@ -132,46 +127,16 @@ export default function JoinTrip() {
     }
   }
 
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setAuthLoading(true)
-    setAuthError('')
-    if (authMode === 'signup') {
-      const passwordError = validateSignupPassword(password, email)
-      if (passwordError) {
-        setAuthError(passwordError)
-        setAuthLoading(false)
-        return
-      }
-      const { data, error } = await supabase.auth.signUp({ email, password })
-      if (error) { setAuthError(error.message); setAuthLoading(false); return }
-      if (data.user) {
-        setUser(data.user)
-        setShowAuthModal(false)
-        localStorage.setItem('pending_join_code', code)
-        router.push('/profile?fromInvite=true&code=' + code)
-      }
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) { setAuthError(error.message); setAuthLoading(false); return }
-      if (data.user) {
-        await continueAfterAuth(data.user)
-      }
-    }
-    setAuthLoading(false)
-  }
-
   const finishPhoneAuth = async () => {
-    setAuthLoading(true)
     setAuthError('')
     const { data: { user: authedUser } } = await supabase.auth.getUser()
     if (!authedUser) {
       setAuthError('Could not verify your session. Try again.')
-      setAuthLoading(false)
       return
     }
-    if (authedUser.phone) {
-      await syncUserPhoneToProfile(authedUser.id, authedUser.phone)
+    const phone = authedUser.phone || (typeof authedUser.user_metadata?.phone === 'string' ? authedUser.user_metadata.phone : null)
+    if (phone) {
+      await syncUserPhoneToProfile(authedUser.id, phone)
     }
     setUser(authedUser)
     setShowAuthModal(false)
@@ -181,7 +146,6 @@ export default function JoinTrip() {
     } else {
       setStep('nickname')
     }
-    setAuthLoading(false)
   }
 
   const lookupLinkedProfile = async () => {
@@ -599,76 +563,12 @@ export default function JoinTrip() {
                 {authMode === 'signup' ? 'Join Avanti to accept' : 'Sign in to continue'}
               </h3>
               {authError && <p style={{ fontSize: '12px', color: '#c0392b', marginBottom: '16px' }}>{authError}</p>}
-              <div style={{ display: 'flex', border: '1px solid var(--border)', marginBottom: '16px' }}>
-                <button
-                  type="button"
-                  onClick={() => { setAuthChannel('email'); setAuthError('') }}
-                  style={{
-                    flex: 1,
-                    padding: '10px 0',
-                    fontSize: '10px',
-                    letterSpacing: '0.15em',
-                    textTransform: 'uppercase',
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: authChannel === 'email' ? 'var(--forest-deep)' : 'transparent',
-                    color: authChannel === 'email' ? '#fff' : 'var(--muted-foreground)',
-                    ...s,
-                  }}
-                >
-                  Email
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setAuthChannel('phone'); setAuthError('') }}
-                  style={{
-                    flex: 1,
-                    padding: '10px 0',
-                    fontSize: '10px',
-                    letterSpacing: '0.15em',
-                    textTransform: 'uppercase',
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: authChannel === 'phone' ? 'var(--forest-deep)' : 'transparent',
-                    color: authChannel === 'phone' ? '#fff' : 'var(--muted-foreground)',
-                    ...s,
-                  }}
-                >
-                  Phone
-                </button>
-              </div>
-              {authChannel === 'email' ? (
-              <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div>
-                  <label style={labelStyle}>Email</label>
-                  <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={PLACEHOLDERS.email} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>Password</label>
-                  <input type="password" required minLength={authMode === 'signup' ? 10 : undefined} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" style={inputStyle} />
-                  {authMode === 'signup' && (
-                    <p style={{ fontSize: '11px', color: 'var(--muted-foreground)', margin: '8px 0 0', lineHeight: 1.5 }}>{SIGNUP_PASSWORD_HINT}</p>
-                  )}
-                </div>
-                <button type="submit" disabled={authLoading}
-                  style={{ width: '100%', border: '1px solid var(--forest-deep)', background: 'var(--forest-deep)', color: '#fff', padding: '14px', fontSize: '10px', letterSpacing: '0.25em', textTransform: 'uppercase', cursor: 'pointer', borderRadius: '0', opacity: authLoading ? 0.6 : 1, marginTop: '8px', ...s }}>
-                  {authLoading ? 'Please wait...' : authMode === 'signup' ? 'Create account →' : 'Sign in →'}
-                </button>
-              </form>
-              ) : (
-                <PhoneAuthForm
-                  variant="legacy"
-                  onSuccess={finishPhoneAuth}
-                  loading={authLoading}
-                  setLoading={setAuthLoading}
-                  error={authError}
-                  setError={setAuthError}
-                />
-              )}
-              <button onClick={() => setAuthMode(authMode === 'signup' ? 'signin' : 'signup')}
-                style={{ width: '100%', textAlign: 'center', fontSize: '11px', color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', marginTop: '14px', ...s }}>
-                {authMode === 'signup' ? 'Already have an account? Sign in' : "Don't have an account? Create one"}
-              </button>
+              <AuthForm
+                key={authMode}
+                mode={authMode}
+                onModeChange={setAuthMode}
+                onSuccess={finishPhoneAuth}
+              />
               <button onClick={() => setShowAuthModal(false)}
                 style={{ width: '100%', textAlign: 'center', fontSize: '11px', color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', marginTop: '6px', ...s }}>
                 Cancel
