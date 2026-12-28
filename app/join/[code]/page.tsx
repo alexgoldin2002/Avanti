@@ -8,6 +8,7 @@ import Footer from '../../components/Footer'
 import { BackLink } from '../../components/SubpageShell'
 import PhoneAuthForm from '../../components/PhoneAuthForm'
 import DateOfBirthSelect from '../../components/DateOfBirthSelect'
+import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth/phone-sign-in'
 import { syncUserPhoneToProfile } from '@/lib/auth/sync-user-phone'
 import {
   listAccountCompanions,
@@ -599,44 +600,46 @@ export default function JoinTrip() {
                 {authMode === 'signup' ? 'Join Avanti to accept' : 'Sign in to continue'}
               </h3>
               {authError && <p style={{ fontSize: '12px', color: '#c0392b', marginBottom: '16px' }}>{authError}</p>}
-              <div style={{ display: 'flex', border: '1px solid var(--border)', marginBottom: '16px' }}>
-                <button
-                  type="button"
-                  onClick={() => { setAuthChannel('email'); setAuthError('') }}
-                  style={{
-                    flex: 1,
-                    padding: '10px 0',
-                    fontSize: '10px',
-                    letterSpacing: '0.15em',
-                    textTransform: 'uppercase',
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: authChannel === 'email' ? 'var(--forest-deep)' : 'transparent',
-                    color: authChannel === 'email' ? '#fff' : 'var(--muted-foreground)',
-                    ...s,
-                  }}
-                >
-                  Email
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setAuthChannel('phone'); setAuthError('') }}
-                  style={{
-                    flex: 1,
-                    padding: '10px 0',
-                    fontSize: '10px',
-                    letterSpacing: '0.15em',
-                    textTransform: 'uppercase',
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: authChannel === 'phone' ? 'var(--forest-deep)' : 'transparent',
-                    color: authChannel === 'phone' ? '#fff' : 'var(--muted-foreground)',
-                    ...s,
-                  }}
-                >
-                  Phone
-                </button>
-              </div>
+              {PHONE_SIGN_IN_ENABLED && (
+                <div style={{ display: 'flex', border: '1px solid var(--border)', marginBottom: '16px' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthChannel('email'); setAuthError('') }}
+                    style={{
+                      flex: 1,
+                      padding: '10px 0',
+                      fontSize: '10px',
+                      letterSpacing: '0.15em',
+                      textTransform: 'uppercase',
+                      border: 'none',
+                      cursor: 'pointer',
+                      background: authChannel === 'email' ? 'var(--forest-deep)' : 'transparent',
+                      color: authChannel === 'email' ? '#fff' : 'var(--muted-foreground)',
+                      ...s,
+                    }}
+                  >
+                    Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthChannel('phone'); setAuthError('') }}
+                    style={{
+                      flex: 1,
+                      padding: '10px 0',
+                      fontSize: '10px',
+                      letterSpacing: '0.15em',
+                      textTransform: 'uppercase',
+                      border: 'none',
+                      cursor: 'pointer',
+                      background: authChannel === 'phone' ? 'var(--forest-deep)' : 'transparent',
+                      color: authChannel === 'phone' ? '#fff' : 'var(--muted-foreground)',
+                      ...s,
+                    }}
+                  >
+                    Phone
+                  </button>
+                </div>
+              )}
               {authChannel === 'email' ? (
               <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
