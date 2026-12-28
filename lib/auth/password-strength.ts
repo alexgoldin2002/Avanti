@@ -44,10 +44,14 @@ const COMMON_PASSWORDS = new Set([
 export const SIGNUP_PASSWORD_HINT =
   'At least 10 characters with uppercase, lowercase, and a number. Avoid common passwords.'
 
-export function validateSignupPassword(password: string, email?: string): string | null {
+export function validateSignupPassword(password: string, email?: string, phone?: string): string | null {
   const trimmed = password.trim()
   if (trimmed.length < MIN_LENGTH) {
     return `Password must be at least ${MIN_LENGTH} characters.`
+  }
+
+  if (trimmed.length > 72) {
+    return 'Password must be 72 characters or fewer.'
   }
 
   if (!/[a-z]/.test(trimmed)) {
@@ -70,6 +74,11 @@ export function validateSignupPassword(password: string, email?: string): string
   const emailLocal = email?.trim().split('@')[0]?.toLowerCase()
   if (emailLocal && emailLocal.length >= 3 && normalized.includes(emailLocal)) {
     return 'Password cannot include your email address.'
+  }
+
+  const phoneDigits = phone?.replace(/\D/g, '') ?? ''
+  if (phoneDigits.length >= 7 && trimmed.replace(/\D/g, '').includes(phoneDigits.slice(-7))) {
+    return 'Password cannot include your phone number.'
   }
 
   return null

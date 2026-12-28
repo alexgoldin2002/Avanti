@@ -20,10 +20,18 @@ export async function syncUserPhoneToProfile(userId: string, phone: string | nul
     return
   }
 
-  await supabase.from('user_profiles').insert({
+  const insert = await supabase.from('user_profiles').insert({
     user_id: userId,
     phone: displayPhone,
     sms_notifications_enabled: true,
     profile_complete: false,
   })
+
+  if (insert.error) {
+    await supabase.from('user_profiles').insert({
+      user_id: userId,
+      phone: displayPhone,
+      profile_complete: false,
+    })
+  }
 }
