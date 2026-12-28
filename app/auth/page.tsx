@@ -8,6 +8,7 @@ import Footer from '../components/Footer'
 import PhoneAuthForm from '../components/PhoneAuthForm'
 import { resolvePostAuthPath } from '@/lib/preview-trip-storage'
 import { authCallbackUrl } from '@/lib/auth/oauth'
+import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth/phone-sign-in'
 import { syncUserPhoneToProfile } from '@/lib/auth/sync-user-phone'
 import { SIGNUP_PASSWORD_HINT, validateSignupPassword } from '@/lib/auth/password-strength'
 
@@ -150,22 +151,24 @@ function AuthPageContent() {
             <div className="flex-1 h-px bg-border" />
           </div>
 
-          <div className="flex border border-border mb-6">
-            <button
-              type="button"
-              onClick={() => { setAuthChannel('email'); setError('') }}
-              className={`flex-1 py-2.5 eyebrow transition ${authChannel === 'email' ? 'bg-forest-deep text-cream' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              Email
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAuthChannel('phone'); setError('') }}
-              className={`flex-1 py-2.5 eyebrow transition ${authChannel === 'phone' ? 'bg-forest-deep text-cream' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              Phone
-            </button>
-          </div>
+          {PHONE_SIGN_IN_ENABLED && (
+            <div className="flex border border-border mb-6">
+              <button
+                type="button"
+                onClick={() => { setAuthChannel('email'); setError('') }}
+                className={`flex-1 py-2.5 eyebrow transition ${authChannel === 'email' ? 'bg-forest-deep text-cream' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                Email
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAuthChannel('phone'); setError('') }}
+                className={`flex-1 py-2.5 eyebrow transition ${authChannel === 'phone' ? 'bg-forest-deep text-cream' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                Phone
+              </button>
+            </div>
+          )}
 
           {authChannel === 'email' ? (
             <form onSubmit={authMode === 'signup' ? handleSignUp : handleSignIn} className="flex flex-col gap-5">
