@@ -4,18 +4,20 @@ import { findTravelerForUser } from '@/lib/traveler-lookup'
 import { tryCreateAdminClient } from '@/lib/supabase-admin'
 import { getRoundOneSubmissionStatus, applyRoundOneAdvancers, allTravelersSubmittedRoundOne } from '@/lib/voting'
 import { stampRoundTwoOpened } from '@/lib/trip-phases/stamp'
+import { assertPhaseEditable } from '@/lib/trip-phases/guards'
 
 function validateRanks(
   votes: Array<{ destinationAnalysisId: string; rank: number }>,
   destinationIds: string[]
 ): string | null {
+  if (votes.some(v => !destinationIds.includes(v.destinationAnalysisId))) {
+    return 'A place was just taken off the list. Check your ranking, then send it again.'
+  }
   if (votes.length !== destinationIds.length) {
     return `Rank all ${destinationIds.length} destinations`
   }
-  const destSet = new Set(destinationIds)
   const ranks = new Set<number>()
   for (const v of votes) {
-    if (!destSet.has(v.destinationAnalysisId)) return 'Invalid destination in ranking'
     if (!Number.isInteger(v.rank) || v.rank < 1 || v.rank > destinationIds.length) {
       return 'Each rank must be a unique number from 1 to the number of destinations'
     }
