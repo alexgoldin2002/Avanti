@@ -11,6 +11,8 @@ type RoundOneVotingProps = {
   onSubmit: (votes: Array<{ destinationAnalysisId: string; rank: number }>) => Promise<void>
   submitting?: boolean
   readOnly?: boolean
+  /** Present when this traveler can still take a place off the list. */
+  onVeto?: (destination: DestinationAnalysisRow) => void
 }
 
 function sortByInitialRanks(
@@ -40,9 +42,15 @@ export default function RoundOneVoting({
   onSubmit,
   submitting = false,
   readOnly = false,
+  onVeto,
 }: RoundOneVotingProps) {
-  const [ordered, setOrdered] = useState<DestinationAnalysisRow[]>(() =>
+  const [ranking, setOrdered] = useState<DestinationAnalysisRow[]>(() =>
     sortByInitialRanks(destinations, initialRanks)
+  )
+  // Keep this traveler's order when a place comes off the list.
+  const ordered = useMemo(
+    () => ranking.filter(r => destinations.some(d => d.id === r.id)),
+    [ranking, destinations]
   )
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dragOverId, setDragOverId] = useState<string | null>(null)
@@ -127,6 +135,7 @@ export default function RoundOneVoting({
             <RoundOneCard
               destination={d}
               rank={rankById[d.id]}
+              onVeto={onVeto && !readOnly ? () => onVeto(d) : undefined}
               dragProps={
                 readOnly
                   ? undefined

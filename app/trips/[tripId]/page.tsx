@@ -576,16 +576,14 @@ export default function TripDashboard() {
                       >
                         <i className="ti ti-pencil text-[11px]" aria-hidden />
                       </button>
-                      {isOrganizer && (
-                        <button
-                          type="button"
-                          onClick={() => router.push(`/trips/${tripId}/settings`)}
-                          className="grid h-6 w-6 place-items-center rounded-full bg-cream/10 text-cream/70 transition-all duration-200 hover:bg-cream/25 hover:text-cream"
-                          aria-label="Trip settings"
-                        >
-                          <i className="ti ti-settings text-[11px]" aria-hidden />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/trips/${tripId}/settings`)}
+                        className="grid h-6 w-6 place-items-center rounded-full bg-cream/10 text-cream/70 transition-all duration-200 hover:bg-cream/25 hover:text-cream"
+                        aria-label="Trip settings"
+                      >
+                        <i className="ti ti-settings text-[11px]" aria-hidden />
+                      </button>
                     </div>
                   </>
                 )}

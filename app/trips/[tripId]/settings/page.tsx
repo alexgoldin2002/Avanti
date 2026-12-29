@@ -7,6 +7,7 @@ import SuitcaseLoader from '../../../components/SuitcaseLoader'
 import SubpageShell from '../../../components/SubpageShell'
 import AvantiCard from '../../../components/AvantiCard'
 import DangerConfirmModal from '../../../components/DangerConfirmModal'
+import GroupRulesCard from '@/components/voting/GroupRulesCard'
 import { savePhaseDurations } from '@/lib/trip-phases/client-api'
 import { minutesToSubmissionWindow, submissionWindowToMinutes } from '@/lib/submission-window'
 import {
@@ -98,6 +99,7 @@ export default function TripSettings() {
   const [isOrganizer, setIsOrganizer] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [isMember, setIsMember] = useState(false)
+  const [organizerName, setOrganizerName] = useState('Your host')
 
   const [deleteStep, setDeleteStep] = useState<number | null>(null)
   const [leaveStep, setLeaveStep] = useState<number | null>(null)
@@ -132,6 +134,15 @@ export default function TripSettings() {
         .eq('user_id', user.id)
         .maybeSingle()
       setIsMember(!!myTraveler && myTraveler.role !== 'organizer')
+
+      const { data: host } = await supabase
+        .from('travelers')
+        .select('nickname, full_name')
+        .eq('trip_id', tripId)
+        .eq('role', 'organizer')
+        .limit(1)
+        .maybeSingle()
+      setOrganizerName(host?.nickname || host?.full_name?.split(' ')[0] || 'Your host')
 
       setLoading(false)
     }
@@ -234,29 +245,33 @@ export default function TripSettings() {
             {saveError || (saving ? 'Saving…' : 'Saved ✓')}
           </p>
         )}
-        <AvantiCard shade="forest" className="!px-6 !py-6">
-          <label className="eyebrow text-cream/60 block mb-2">Max votes per traveler</label>
-          <p className="text-xs text-cream/75 mb-5 leading-relaxed">
-            How many destination cards each traveler can submit for voting.
-            {travelerCount > 0 && ` Auto-set to ${travelerCount <= 8 ? '2' : '1'} based on your group size of ${travelerCount}.`}
-          </p>
-          <div className="flex gap-2 mb-6">
-            {[1, 2, 3, 4].map(n => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setMaxVotes(n)}
-                className={`grid h-12 w-12 place-items-center rounded-none border text-base font-serif transition-all duration-200 ${
-                  maxVotes === n
-                    ? 'border-cream bg-cream/20 text-cream scale-105'
-                    : 'border-cream/30 bg-transparent text-cream/70 hover:border-cream/50 hover:bg-cream/10'
-                }`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </AvantiCard>
+        <GroupRulesCard tripId={tripId} isOrganizer={isOrganizer} organizerName={organizerName} />
+
+        {isOrganizer && (
+          <AvantiCard shade="forest" className="!px-6 !py-6">
+            <label className="eyebrow text-cream/60 block mb-2">Max votes per traveler</label>
+            <p className="text-xs text-cream/75 mb-5 leading-relaxed">
+              How many destination cards each traveler can submit for voting.
+              {travelerCount > 0 && ` Auto-set to ${travelerCount <= 8 ? '2' : '1'} based on your group size of ${travelerCount}.`}
+            </p>
+            <div className="flex gap-2 mb-6">
+              {[1, 2, 3, 4].map(n => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setMaxVotes(n)}
+                  className={`grid h-12 w-12 place-items-center rounded-none border text-base font-serif transition-all duration-200 ${
+                    maxVotes === n
+                      ? 'border-cream bg-cream/20 text-cream scale-105'
+                      : 'border-cream/30 bg-transparent text-cream/70 hover:border-cream/50 hover:bg-cream/10'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </AvantiCard>
+        )}
 
         {isOrganizer && !trip?.voting_round && (
           <AvantiCard shade="forest" className="!px-6 !py-6 mt-6">

@@ -19,6 +19,7 @@ type RoundOneCardProps = {
     onDragStart: (e: React.DragEvent) => void
     onDragEnd: () => void
   }
+  onVeto?: () => void
 }
 
 function parseCountry(name: string, country: string | null): { title: string; countryLabel: string } {
@@ -30,7 +31,7 @@ function parseCountry(name: string, country: string | null): { title: string; co
   return { title: name, countryLabel: '—' }
 }
 
-export default function RoundOneCard({ destination, rank, dragProps }: RoundOneCardProps) {
+export default function RoundOneCard({ destination, rank, dragProps, onVeto }: RoundOneCardProps) {
   const content: RoundOneContent =
     destination.round_one_content &&
     !isPlaceholderRoundOneContent(destination.round_one_content)
@@ -144,6 +145,28 @@ export default function RoundOneCard({ destination, rank, dragProps }: RoundOneC
             <p style={{ fontSize: '13px', color: '#3a3a3a', margin: 0, ...s }}>{content.weather}</p>
           </Section>
         </div>
+        {onVeto && (
+          <button
+            type="button"
+            onClick={onVeto}
+            aria-label={`Take ${title} off the list`}
+            style={{
+              borderWidth: '1px 0 0',
+              borderStyle: 'solid',
+              borderColor: '#f0f0e8',
+              background: 'transparent',
+              color: 'var(--forest-deep)',
+              padding: '14px 16px',
+              fontSize: '13px',
+              textAlign: 'left',
+              textDecoration: 'underline',
+              textUnderlineOffset: '4px',
+              cursor: 'pointer',
+            }}
+          >
+            Take this off the list
+          </button>
+        )}
       </div>
     </div>
   )

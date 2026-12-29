@@ -9,6 +9,26 @@ import PhaseBanner from '@/components/trip-phases/PhaseBanner'
 import PhaseLockedScreen from '@/components/trip-phases/PhaseLockedScreen'
 import { useTripPhase } from '@/lib/trip-phases/useTripPhase'
 import { fetchVotingState, submitRoundOneVotes } from '@/lib/voting/client-api'
+import {
+  fetchGroupRules,
+  vetoDestination,
+  voteRuleTitle,
+  type GroupRulesState,
+} from '@/lib/voting/group-rules'
+import type { DestinationAnalysisRow } from '@/lib/voting/types'
+import DangerConfirmModal from '../../../../components/DangerConfirmModal'
+
+function vetoLine(rules: GroupRulesState): string {
+  if (rules.rule === 'majority') return 'Most votes wins, with no vetoes.'
+  if (rules.canVeto) {
+    return rules.rule === 'everyone'
+      ? 'If you wouldn’t go somewhere, take it off the list before you send your ranking. It’s private.'
+      : 'You have one veto. Use it before you send your ranking, if you want to. It’s private.'
+  }
+  if (rules.rule === 'majority_veto' && rules.vetoesUsed > 0) return 'You’ve used your veto. Only you can see that.'
+  if (rules.placesLeft <= 2) return 'Only two places are left, so they both stay.'
+  return 'Places can only come off the list before you send your ranking.'
+}
 
 export default function RoundOneVotePage() {
   const { tripId } = useParams() as { tripId: string }
@@ -19,18 +39,25 @@ export default function RoundOneVotePage() {
   const [data, setData] = useState<Awaited<ReturnType<typeof fetchVotingState>> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [rules, setRules] = useState<GroupRulesState | null>(null)
+  const [vetoTarget, setVetoTarget] = useState<DestinationAnalysisRow | null>(null)
+  const [vetoing, setVetoing] = useState(false)
+  const [notice, setNotice] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  // `quiet` refreshes the list without the loading screen, so an unsent ranking isn't lost.
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true)
     try {
-      const json = await fetchVotingState(tripId)
+      const [json, groupRules] = await Promise.all([fetchVotingState(tripId), fetchGroupRules(tripId)])
       setData(json)
+      setRules(groupRules)
       setError(null)
       if (json.trip.voting_round === 2) {
         router.replace(`/trips/${tripId}/vote/round-two`)
         return
       }
     } catch (e) {
+      if (quiet) return
       setData(null)
       setError(e instanceof Error ? e.message : 'Failed to load voting')
     } finally {
@@ -42,15 +69,32 @@ export default function RoundOneVotePage() {
     void load()
   }, [load])
 
+  const handleVeto = async () => {
+    if (!vetoTarget) return
+    setVetoing(true)
+    setNotice('')
+    try {
+      await vetoDestination(vetoTarget.id)
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'That didn’t go through. Try again.')
+    }
+    await load(true)
+    setVetoTarget(null)
+    setVetoing(false)
+  }
+
   const handleSubmit = async (votes: Array<{ destinationAnalysisId: string; rank: number }>) => {
     if (!canEdit) return
     setSubmitting(true)
+    setNotice('')
     try {
       const result = await submitRoundOneVotes(tripId, votes)
       await Promise.all([load(), reloadPhase()])
       if (result.advanced) router.push(`/trips/${tripId}/vote/round-two`)
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Failed to submit')
+      setNotice(e instanceof Error ? e.message : 'Failed to submit')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      await load(true)
     } finally {
       setSubmitting(false)
     }
@@ -110,6 +154,21 @@ export default function RoundOneVotePage() {
           View only — your rankings are submitted. You can review but not change them.
         </div>
       )}
+      {notice && (
+        <div role="alert" className="avanti-box border border-destructive/40 bg-card px-5 py-4 mb-4 text-sm text-foreground">
+          {notice}
+        </div>
+      )}
+      {rules && data?.trip.voting_round === 1 && (
+        <div className="avanti-box border border-border bg-card px-5 py-4 mb-4">
+          <p className="eyebrow text-muted-foreground m-0 mb-1">How your group decides</p>
+          <p className="font-serif text-xl text-foreground m-0">{voteRuleTitle(rules.rule)}</p>
+          <p className="text-sm text-muted-foreground m-0 mt-1 leading-relaxed">{vetoLine(rules)}</p>
+          {rules.offTheList.length > 0 && (
+            <p className="text-sm text-foreground m-0 mt-3">Off the list: {rules.offTheList.join('; ')}</p>
+          )}
+        </div>
+      )}
       {data && (
         <>
           {data.traveler?.round_one_submitted && !isViewOnly ? (
@@ -134,9 +193,31 @@ export default function RoundOneVotePage() {
               submitting={submitting}
               readOnly={!canEdit}
               onSubmit={handleSubmit}
+              onVeto={rules?.canVeto ? setVetoTarget : undefined}
             />
           )}
         </>
+      )}
+      {vetoTarget && rules && (
+        <DangerConfirmModal
+          eyebrow="Private"
+          steps={[
+            {
+              title: `Take ${vetoTarget.destination_name} off the list?`,
+              body: (
+                <p className="m-0">
+                  {rules.rule === 'everyone' ? '' : 'You only get one veto. '}
+                  You can’t undo this. The group will see that the place is gone, but not who did it.
+                </p>
+              ),
+              confirmLabel: 'Take it off',
+            },
+          ]}
+          stepIndex={0}
+          onCancel={() => setVetoTarget(null)}
+          onContinue={() => void handleVeto()}
+          processing={vetoing}
+        />
       )}
     </SubpageShell>
   )

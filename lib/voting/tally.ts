@@ -12,6 +12,28 @@ export function calculateAdvancerCount(totalDestinations: number): number {
   return Math.max(2, Math.floor(totalDestinations / 3))
 }
 
+/**
+ * Adds up each place's ranks (lowest total is the favorite). Ranks are renumbered per
+ * traveler first, so a place vetoed after someone ranked leaves no gap in their list.
+ */
+export function sumRanks(
+  destinationIds: string[],
+  votes: Array<{ traveler_id: string; destination_analysis_id: string; rank: number | null }>
+): Map<string, number> {
+  const sums = new Map(destinationIds.map(id => [id, 0]))
+  const byTraveler = new Map<string, typeof votes>()
+  for (const v of votes) {
+    if (!sums.has(v.destination_analysis_id)) continue
+    byTraveler.set(v.traveler_id, [...(byTraveler.get(v.traveler_id) || []), v])
+  }
+  for (const list of byTraveler.values()) {
+    list
+      .sort((a, b) => (a.rank || 0) - (b.rank || 0))
+      .forEach((v, i) => sums.set(v.destination_analysis_id, sums.get(v.destination_analysis_id)! + i + 1))
+  }
+  return sums
+}
+
 export async function getRoundOneTally(
   supabase: SupabaseClient,
   tripId: string
@@ -27,18 +49,11 @@ export async function getRoundOneTally(
   const ids = destinations.map(d => d.id)
   const { data: votes } = await supabase
     .from('round_one_votes')
-    .select('destination_analysis_id, rank')
+    .select('traveler_id, destination_analysis_id, rank')
     .eq('trip_id', tripId)
     .in('destination_analysis_id', ids)
 
-  const sumByDest = new Map<string, number>()
-  for (const d of destinations) sumByDest.set(d.id, 0)
-  for (const v of votes || []) {
-    sumByDest.set(
-      v.destination_analysis_id,
-      (sumByDest.get(v.destination_analysis_id) || 0) + (v.rank || 0)
-    )
-  }
+  const sumByDest = sumRanks(ids, votes || [])
 
   return destinations
     .map(d => ({

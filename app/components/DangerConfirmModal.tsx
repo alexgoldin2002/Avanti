@@ -12,12 +12,14 @@ export default function DangerConfirmModal({
   onCancel,
   onContinue,
   processing,
+  eyebrow = 'Warning',
 }: {
   steps: Step[]
   stepIndex: number
   onCancel: () => void
   onContinue: () => void
   processing?: boolean
+  eyebrow?: string
 }) {
   const step = steps[stepIndex]
   if (!step) return null
@@ -32,7 +34,7 @@ export default function DangerConfirmModal({
       aria-labelledby="danger-modal-title"
     >
       <div className="avanti-box w-full max-w-md rounded-none border border-border bg-cream px-7 py-8">
-        <p className="eyebrow mb-2 text-destructive">Warning</p>
+        <p className="eyebrow mb-2 text-destructive">{eyebrow}</p>
         <h2 id="danger-modal-title" className="font-serif text-2xl font-light text-foreground mb-4">
           {step.title}
         </h2>
