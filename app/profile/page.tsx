@@ -11,6 +11,7 @@ import TravelInfoTab from './TravelInfoTab'
 import FinancialTab from './FinancialTab'
 import ExtraTab from './ExtraTab'
 import CompanionEditor from './CompanionEditor'
+import { CardsIcon, PassportIcon } from './WelcomeIcons'
 import {
   EMPTY_DETAILS,
   detailsFromBenefits,
@@ -343,12 +344,12 @@ function ProfileSetupInner() {
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '32px' }}>
             {[
-              { icon: '🛂', text: 'Your passport and travel documents' },
-              { icon: '✈️', text: 'Credit cards, benefits, and preferences' },
-            ].map(item => (
-              <div key={item.text} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '0', textAlign: 'left' }}>
-                <span style={{ fontSize: '20px' }}>{item.icon}</span>
-                <p style={{ fontSize: '13px', color: '#3a3a3a', margin: 0 }}>{item.text}</p>
+              { Icon: PassportIcon, text: 'Your passport and travel documents' },
+              { Icon: CardsIcon, text: 'Credit cards, benefits, and preferences' },
+            ].map(({ Icon, text }) => (
+              <div key={text} style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '12px 16px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '0', textAlign: 'left' }}>
+                <Icon />
+                <p style={{ fontSize: '13px', color: '#3a3a3a', margin: 0 }}>{text}</p>
               </div>
             ))}
           </div>
